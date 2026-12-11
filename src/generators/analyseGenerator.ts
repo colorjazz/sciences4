@@ -59,7 +59,8 @@ import { choisirLiaisonAleatoire, type Liaison } from "../engines/liaisonsEngine
 import { choisirMateriauAleatoire } from "../engines/materiauxEngine";
 import { construireCircuitSimple, LIBELLE_FONCTION_ELECTRIQUE } from "../engines/circuitEngine";
 import { demanderObjetCompose, demanderContexteApplication } from "../ai/geminiClient";
-import { choisirObjetAssembleAleatoire } from "../data/objetsAssembles";
+import { BANQUE_OBJETS_ASSEMBLES } from "../data/objetsAssembles";
+import { BANQUE_OBJETS_INDUSTRIELS } from "../data/objetsIndustriels";
 import type { CircuitElectrique } from "../types/question";
 import type { Parcours } from "../types/curriculum";
 
@@ -713,23 +714,55 @@ async function genererMiseEnSituationAssemblage(nomObjet: string): Promise<strin
   return demanderContexteApplication(prompt);
 }
 
+/**
+ * Simulation de l'épreuve : UN SEUL objet technique réel, tiré d'une
+ * banque fixe (jamais inventé par Gemini) — soit la banque "assemblage"
+ * d'origine (géométrie 3D React bespoke, voir AssemblyScene3D), soit la
+ * banque "objets industriels" (voir objetsIndustriels.ts), dont
+ * l'exploration 3D vit dans le dépôt sœur colorjazz/sciences4_3d et
+ * s'affiche par iframe (urlObjetIndustriel) plutôt que par un composant
+ * 3D React. Un seul tirage pondéré par la taille réelle de chaque
+ * banque — ni priorité ni alternance artificielle entre les deux.
+ */
 export async function genAnalyseAssemblage(parcours: Parcours = "ST"): Promise<QuestionAnalyse> {
-  const objet = choisirObjetAssembleAleatoire();
-  const contexte = await genererMiseEnSituationAssemblage(objet.nom);
+  const totalAssembles = BANQUE_OBJETS_ASSEMBLES.length;
+  const totalIndustriels = BANQUE_OBJETS_INDUSTRIELS.length;
+  const tirage = Math.floor(Math.random() * (totalAssembles + totalIndustriels));
 
+  if (tirage < totalAssembles) {
+    const objet = BANQUE_OBJETS_ASSEMBLES[tirage];
+    const contexte = await genererMiseEnSituationAssemblage(objet.nom);
+    const sousQuestionsCircuit = objet.circuitElectrique ? construireSousQuestionsCircuit(objet.circuitElectrique) : [];
+
+    return {
+      id: idAleatoire("analyse-assemblage"),
+      type: "analyse",
+      section: "C",
+      univers: "technologique",
+      conceptId: versConceptIdParcours(parcours, "st-ut-transmission"),
+      enonce: "Analyse l'objet technique suivant : inspecte chaque étage du mécanisme et réponds aux questions.",
+      fonctionGlobale: objet.fonctionGlobale,
+      descriptionObjet: `${capitaliser(objet.nom)}. ${contexte}`,
+      sousQuestions: [...objet.questions, ...sousQuestionsCircuit],
+      assemblage: { objectId: objet.id, etapes: objet.etapes },
+      circuitElectrique: objet.circuitElectrique,
+    };
+  }
+
+  const objet = BANQUE_OBJETS_INDUSTRIELS[tirage - totalAssembles];
   const sousQuestionsCircuit = objet.circuitElectrique ? construireSousQuestionsCircuit(objet.circuitElectrique) : [];
 
   return {
-    id: idAleatoire("analyse-assemblage"),
+    id: idAleatoire("analyse-industriel"),
     type: "analyse",
     section: "C",
     univers: "technologique",
     conceptId: versConceptIdParcours(parcours, "st-ut-transmission"),
-    enonce: "Analyse l'objet technique suivant : inspecte chaque étage du mécanisme et réponds aux questions.",
+    enonce: "Analyse l'objet technique suivant : explore-le en 3D (vue extérieure, en coupe, éclatée) et réponds aux questions.",
     fonctionGlobale: objet.fonctionGlobale,
-    descriptionObjet: `${capitaliser(objet.nom)}. ${contexte}`,
+    descriptionObjet: objet.descriptionObjet,
     sousQuestions: [...objet.questions, ...sousQuestionsCircuit],
-    assemblage: { objectId: objet.id, etapes: objet.etapes },
+    urlObjetIndustriel: objet.url,
     circuitElectrique: objet.circuitElectrique,
   };
 }

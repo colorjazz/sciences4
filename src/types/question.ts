@@ -271,6 +271,14 @@ export interface QuestionAnalyse extends QuestionBase {
   assemblage?: DonneesAssemblage;
   /** Circuit électrique associé à l'objet, si l'analyse couvre aussi ses composants électriques */
   circuitElectrique?: CircuitElectrique;
+  /**
+   * Alternative à mecanismes3D/assemblage : objet réel tiré de la banque
+   * « objets industriels » (voir src/data/objetsIndustriels.ts) — son
+   * exploration 3D interactive vit dans le dépôt sœur colorjazz/sciences4_3d
+   * (Three.js vanilla, hors de ce bundle React) et est affichée via iframe
+   * plutôt que par un composant 3D React comme pour mecanismes3D/assemblage.
+   */
+  urlObjetIndustriel?: string;
 }
 
 export type Question = QuestionQCM | QuestionCourte | QuestionAnalyse;

@@ -174,6 +174,17 @@ export default function PartieC({ parcours, onRetour }: PartieCProps) {
 
             {question.assemblage && <AssemblagePanel assemblage={question.assemblage} />}
 
+            {question.urlObjetIndustriel && (
+              <div style={{ marginTop: "1.25rem" }}>
+                <TitreSousSection>Explore cet objet en 3D</TitreSousSection>
+                <iframe
+                  src={question.urlObjetIndustriel}
+                  title="Objet industriel"
+                  className="objet-industriel-iframe"
+                />
+              </div>
+            )}
+
             {question.mecanismes3D && question.mecanismes3D.length === 2 && (
               <div style={{ marginTop: "1.25rem" }}>
                 <TitreSousSection>Vue d'ensemble</TitreSousSection>
@@ -193,7 +204,7 @@ export default function PartieC({ parcours, onRetour }: PartieCProps) {
               </div>
             ))}
 
-            {question.circuitElectrique && (
+            {question.circuitElectrique && !question.urlObjetIndustriel && (
               <div style={{ marginTop: "1.25rem" }}>
                 <TitreSousSection>Circuit électrique</TitreSousSection>
                 <CircuitViewer circuit={question.circuitElectrique} />
