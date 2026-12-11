@@ -4,6 +4,7 @@ import ChapitreSelector from "./components/ChapitreSelector/ChapitreSelector";
 import PartieA from "./components/PartieA/PartieA";
 import PartieB from "./components/PartieB/PartieB";
 import PartieC from "./components/PartieC/PartieC";
+import Atelier from "./components/SimulateurTechnologique/Atelier";
 import PalierSelector from "./components/PalierSelector/PalierSelector";
 import CoursSecondaire5Selector from "./components/CoursSecondaire5Selector/CoursSecondaire5Selector";
 import ChapitreSelectorSimple from "./components/ChapitreSelectorSimple/ChapitreSelectorSimple";
@@ -28,9 +29,20 @@ type Vue =
   | "chapitres5"
   | "difficulte5"
   | "typeExercice5"
-  | "pratique5";
+  | "pratique5"
+  | "atelier-direct";
 
 const TOUS_TYPES_EXERCICE_5: Set<TypeExerciceSecondaire5> = new Set(["developpement", "qcm", "appariement"]);
+
+/**
+ * Lien partageable, rattaché au même site (ex. https://sci4-4.netlify.app/atelier) :
+ * ouvre directement L'Atelier plein écran, sans passer par le choix de palier/
+ * parcours. Lu une seule fois au montage ; netlify.toml redirige déjà toute
+ * route vers index.html (SPA), donc visiter /atelier directement fonctionne.
+ */
+function surRouteAtelierDirecte(): boolean {
+  return window.location.pathname.replace(/\/+$/, "") === "/atelier";
+}
 
 const ICON_ACCUEIL = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -55,8 +67,13 @@ export default function App() {
   const [chapitres5Selectionnes, setChapitres5Selectionnes] = useState<Set<string>>(new Set());
   const [difficulte5, setDifficulte5] = useState<Difficulte>("moyen");
   const [typesExercice5Selectionnes, setTypesExercice5Selectionnes] = useState<Set<TypeExerciceSecondaire5>>(TOUS_TYPES_EXERCICE_5);
-  const [vue, setVue] = useState<Vue>("palier");
+  const [vue, setVue] = useState<Vue>(() => (surRouteAtelierDirecte() ? "atelier-direct" : "palier"));
   const [flowActif, setFlowActif] = useState<"4e" | "5e" | null>(null);
+
+  function quitterAtelierDirect() {
+    window.history.replaceState(null, "", "/");
+    setVue("palier");
+  }
 
   function choisirPalier(p: "4e" | "5e") {
     setFlowActif(p);
@@ -99,6 +116,10 @@ export default function App() {
   function confirmerTypeExercice5(selection: Set<TypeExerciceSecondaire5>) {
     setTypesExercice5Selectionnes(selection);
     setVue("pratique5");
+  }
+
+  if (vue === "atelier-direct") {
+    return <Atelier onRetour={quitterAtelierDirect} onExercer={quitterAtelierDirect} labelRetour="← Atomisé" />;
   }
 
   const surModules =
